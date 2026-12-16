@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# smoke_test_v040.sh — run EVERY SAURUS-CLI v0.4.0 example, export path,
+# smoke_test_v040.sh — run EVERY SAURUS-CLI v0.4.1 example, export path,
 # error path, and rendering check, and verify counts against the v1.1.0
 # data release (argus-data, saurus-data-v1.1.0).
 #
@@ -82,7 +82,7 @@ renders(){
   if [ "$rc" -eq 0 ] && grep -q "$pattern" <<<"$out"; then
     printf '  PASS  %-58s renders\n' "$name" | tee -a "$RESULTS"; PASS=$((PASS+1))
   else
-    printf '  FAIL  %-58s rc=%s or missing %r\n' "$name" "$rc" "$pattern" | tee -a "$RESULTS"; FAIL=$((FAIL+1))
+    printf '  FAIL  %-58s rc=%s or missing %s\n' "$name" "$rc" "$pattern" | tee -a "$RESULTS"; FAIL=$((FAIL+1))
   fi
 }
 
@@ -111,7 +111,7 @@ CLI_VER=$(grep -o 'v[0-9][0-9.]*' <<<"$VER_OUT" | head -1)
 DATA_VER=$(grep -o 'Data version: [^ ]*' <<<"$VER_OUT" | awk '{print $3}')
 DATA_DIR=$(grep -o '(.*)' <<<"$VER_OUT" | tr -d '()')
 printf '  CLI version  : %s\n  Data version : %s  (%s)\n' "$CLI_VER" "$DATA_VER" "$DATA_DIR" | tee -a "$RESULTS"
-[ "$CLI_VER" != "v0.4.0" ] && printf '  FAIL  CLI version is %s, want v0.4.0\n' "$CLI_VER" | tee -a "$RESULTS" && FAIL=$((FAIL+1))
+[ "$CLI_VER" != "v0.4.1" ] && printf '  FAIL  CLI version is %s, want v0.4.1\n' "$CLI_VER" | tee -a "$RESULTS" && FAIL=$((FAIL+1))
 if [ "$DATA_VER" != "v1.1.0" ] && [ "$ALLOW_STALE" -eq 0 ]; then
   printf '  FAIL  Data version is %s, want v1.1.0 — gene goldens will be wrong.\n' "$DATA_VER" | tee -a "$RESULTS"
   printf '  >> Fix: cd ~/argus-data/saurus-data && zip -r ../saurus_data.zip . -x "*.bak"\n'

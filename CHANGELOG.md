@@ -6,6 +6,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.1] — 2026-12-16
+
+Patch release addressing the final reviewer comments (BMC Bioinformatics,
+round 2). Paired with data release `saurus-data-v1.1.0`
+([github.com/bbeckley-hub/argus-data](https://github.com/bbeckley-hub/argus-data)),
+which is unchanged from v0.4.0.
+
+### Fixed
+- **Accession export lacked a terminating newline** — accession lists
+  (`.txt`) now end with a POSIX trailing newline, so `wc -l` reports
+  10,448 lines for 10,448 genomes (previously 10,447: `wc -l` counts
+  newline characters, and the file ended `GCA_...\nGCA_...` without a
+  final terminator). TSV, CSV, and JSON exports are unchanged.
+- **Missing gene table was silently skipped** — a requested `--amr` /
+  `--vfdb` / `--plasmid` module whose annotation table is absent from the
+  data directory now aborts with exit code 1 and a catalogue diagnostic,
+  in both ALL and `--any` modes (previously the filter was silently
+  dropped and the query returned unfiltered metadata matches)
+
+### Added
+- **Cohort annotation-coverage warning** — after gene filtering, the CLI
+  reports how many genomes of the final selection fall outside the
+  module's annotation snapshot and states that the absence of a requested
+  gene in those genomes is UNKNOWN, not confirmed absence
+
+### Changed
+- **No data or schema changes** — all 24 Table 3 counts are identical to
+  v0.4.0; the only reported measurement that moves is the Table 4
+  accession line count (10,447 → 10,448)
+
+### Verified
+- 55-check smoke harness (`smoke_test_v040.sh`): PASS 47, OK 8, DIFF 0,
+  FAIL 0 on CLI v0.4.1 + data v1.1.0
+- Table 3 checker: PASS 11, DIFF 0, FAIL 0 (cross-module
+  `--amr mecA --vfdb lukS-PV --any` = 47,301)
+- R2 regression harness (`r2_regression_test.sh`): PASS 50, FAIL 0
+  (offline zip-install checks skip cleanly when no local bundle zip)
+- 63-test pytest suite (27 fixture + 36 release-gate)
+- `wc -l` on the USA300 accession export = 10,448 (one line per genome,
+  trailing newline present)
+
 ## [0.4.0] — 2026-11-26
 
 Paired with data release `saurus-data-v1.1.0`
@@ -201,7 +242,8 @@ which repairs the truncated virulence table shipped in data v1.0.0
 - JSON config file support (`--config`)
 - Accession-first export model
 
-[Unreleased]: https://github.com/bbeckley-hub/saurus-cli/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/bbeckley-hub/saurus-cli/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/bbeckley-hub/saurus-cli/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/bbeckley-hub/saurus-cli/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/bbeckley-hub/saurus-cli/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/bbeckley-hub/saurus-cli/compare/v0.1.0...v0.2.0

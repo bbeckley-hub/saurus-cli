@@ -21,7 +21,7 @@ chk(){
   echo "COUNT|$name|$got" >> "$OUT"
 }
 
-chk "--amr mecA --vfdb lukS-PV --any"  NEW --amr mecA --vfdb lukS-PV --any
+chk "--amr mecA --vfdb lukS-PV --any"  47301 --amr mecA --vfdb lukS-PV --any
 chk "--amr mecA,tetM (ALL)"            8060  --amr mecA,tetM
 chk "--vfdb lukF-PV"                   53293 --vfdb lukF-PV
 chk "--lineage EMRSA-15 (global)"      1209  --lineage EMRSA-15

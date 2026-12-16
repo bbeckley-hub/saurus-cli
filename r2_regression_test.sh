@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # r2_regression_test.sh — re-runs every test Reviewer 2 performed on saurus-cli 0.3.0
-# against the corrected release pair (CLI v0.4.0 + data v1.1.0).
+# against the corrected release pair (CLI v0.4.1 + data v1.1.0).
 # Usage:
 #   bash r2_regression_test.sh                    # offline checks
 #   RUN_ONLINE=1 bash r2_regression_test.sh       # also re-download data v1.1.0
@@ -38,7 +38,7 @@ echo "CLI: $CLI" >> "$OUT"
 hdr "0 · Preflight (R2 baseline: CLI 0.3.0, data v1.0.0)"
 VER=$($CLI --version 2>/dev/null)
 echo "$VER" | tee -a "$OUT"
-echo "$VER" | grep -q "v0.4.0" && ok "CLI version v0.4.0" "renders" || bad "CLI version v0.4.0" "$VER"
+echo "$VER" | grep -q "v0.4.1" && ok "CLI version v0.4.1" "renders" || bad "CLI version v0.4.1" "$VER"
 echo "$VER" | grep -q "Data version: v1.1.0" && ok "Data version v1.1.0" "renders" || bad "Data version v1.1.0" "not reported"
 
 hdr "1 · Dataset integrity (R2 §1: damaged, incomplete virulence layer)"
@@ -157,7 +157,15 @@ else
 fi
 
 # R2: checksum verification skipped when sidecar missing; --from-file unverified.
-cp "$HOME/argus-data/saurus_data.zip" "$T/nochecksum.zip"
+# These checks exercise the init --from-file path and need the packaged
+# bundle zip; skip them cleanly when it has not been built locally.
+ZIP="$HOME/argus-data/saurus_data.zip"
+if [ ! -f "$ZIP" ]; then
+  note "offline zip-install checks skipped" "no local bundle zip ($ZIP)"
+  SKIP_ZIP=1
+fi
+if [ "${SKIP_ZIP:-0}" -eq 0 ]; then
+cp "$ZIP" "$T/nochecksum.zip"
 SAURUS_DATA_DIR="$T/x1" $CLI init -f "$T/nochecksum.zip" --force >/dev/null 2>&1
 [ $? -ne 0 ] && ok "from-file without sidecar refused" "rc!=0" || bad "from-file without sidecar refused" "installed without verification"
 SAURUS_DATA_DIR="$T/x1b" $CLI init -f "$T/nochecksum.zip" --force --allow-unverified > "$T/x1b.log" 2>&1
@@ -180,6 +188,7 @@ if [ -f "$HOME/argus-data/saurus_data.zip.sha256" ]; then
 else
   note "valid-sidecar install check skipped" "$HOME/argus-data/saurus_data.zip.sha256 not found"
 fi
+fi  # end SKIP_ZIP guard around the offline zip-install checks
 
 hdr "4 · Manuscript claims (R2 §4)"
 

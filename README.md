@@ -29,15 +29,13 @@ All three read the same data and return the same numbers. Pick the tool that mat
 
 ---
 
-## What's new in v0.4.0
+## What's new in v0.4.1
 
-- **Corrected data release v1.1.0** — repairs the truncated virulence table shipped in data v1.0.0 (an Excel row-cap defect): the VFDB layer now covers 1,136,550 annotation rows over 98,948 annotated genomes (was 13,978). Gene-query results change accordingly: `--vfdb lukS-PV` returns 14,856 master-table genomes (was 558)
-- **Data releases resolved from the standalone [argus-data](https://github.com/bbeckley-hub/argus-data) repository** — `saurus init` resolves the newest `saurus-data-*` tag, so code and data versioning are fully decoupled; `saurus init -v v1.1.0` pins a specific release
-- **Checksum enforcement for offline installs** — `saurus init --from-file` now refuses to install when the `.sha256` sidecar is missing or fails; `--allow-unverified` is the explicit opt-out, and a checksum mismatch is always fatal
-- **Loud failures instead of silent wrong answers** — an unknown gene under `--any` aborts with exit code 1 (was: returned all 134,273 rows); unknown config keys are fatal; `--country` uses exact matching (Oman no longer matches Romania)
-- **`--cc` repaired** — the clonal-complex column is recomputed from the MLST CC map at load time; `--cc 8 --mrsa` returns 24,161 (was 0), and exclusions of unmapped genomes are reported
-- **63-test automated suite** pinned to the released bundle, a 55-check smoke harness, and a regression harness that re-runs every external-review test
-- **Docker build gate** — the image build asserts the bundled-data smoke count (`--lineage USA300` = 10,448), so a wheel carrying stale data fails the build
+- **POSIX-compliant accession export** — accession lists (`.txt`) now terminate in a newline, so `wc -l` reports exactly one line per genome (10,448 for the USA300 query; v0.4.0 reported 10,447). TSV, CSV, and JSON exports are unchanged
+- **Missing gene table is fatal** — a requested `--amr` / `--vfdb` / `--plasmid` module whose annotation table is absent from the data directory aborts with exit code 1 and a diagnostic, in both ALL and `--any` modes (previously the filter was silently skipped)
+- **Cohort annotation-coverage warning** — after gene filtering, the CLI reports how many genomes of the final selection fall outside the module's annotation snapshot, so the absence of a gene there is *unknown*, not confirmed absence
+- **No data changes** — still paired with data release v1.1.0; all 24 validation counts are identical to v0.4.0
+- **v0.4.0 highlights** — corrected data release v1.1.0 (VFDB layer: 1,136,551 rows over 98,948 annotated genomes, was 13,978), code/data release decoupling via [argus-data](https://github.com/bbeckley-hub/argus-data), checksum-enforced offline installs, loud failures for unknown genes and config keys, repaired `--cc`, 63-test suite, 55-check harness, Docker build gate
 
 Full changelog: [CHANGELOG.md](CHANGELOG.md)
 

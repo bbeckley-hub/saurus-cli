@@ -37,7 +37,7 @@ import pandas as pd
 if sys.platform != "win32" and hasattr(signal, "SIGPIPE"):
     signal.signal(signal.SIGPIPE, signal.SIG_DFL)
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"
 __author__ = "Brown Beckley"
 __affiliation__ = "University of Ghana Medical School, Accra, Ghana"
 __license__ = "MIT"
@@ -546,7 +546,9 @@ def extract_sccmec_roman(s):
 def serialize(df, fmt):
     """Serialize a dataframe to the given output format."""
     if fmt == "accession":
-        return "\n".join(df["accession"].tolist())
+        # POSIX text files end with a newline, so `wc -l` and line-based
+        # tools agree exactly with the reported row count.
+        return "\n".join(df["accession"].tolist()) + ("\n" if len(df) else "")
     if fmt == "tsv":
         return df.to_csv(sep="\t", index=False)
     if fmt == "csv":
@@ -688,7 +690,13 @@ def resolve_gene_accessions(gene_file, genes, module_label):
     names abort with an actionable error instead of silently returning an
     empty intersection (match_all) or the entire master table (--any)."""
     if not gene_file or not Path(gene_file).exists():
-        return set(), []
+        log_error(f"Gene table not found: {gene_file}")
+        log_info(
+            "Refusing to continue: silently skipping the filter would "
+            "overcount. Install a complete data release (saurus init) "
+            "and retry."
+        )
+        sys.exit(1)
     df_gene = read_tsv(gene_file)
     df_gene["accession"] = df_gene["accession"].str.replace(r"\.fna$", "", regex=True)
     gene_col = _gene_col(df_gene)
@@ -778,6 +786,24 @@ def _warn_gene_table_coverage(data_dir, active_labels=(), debug=False, min_cover
                 "annotation, not confirmed absence. Run 'saurus init' for a "
                 "rebuilt data release."
             )
+
+
+def _annotated_accs(path):
+    """Return the set of accessions in a (possibly gzipped) gene table's
+    first column, or None if the file cannot be read."""
+    path = Path(path)
+    opener = gzip.open if str(path).endswith(".gz") else open
+    seen = set()
+    try:
+        with opener(path, "rt") as fh:
+            next(fh, None)
+            for line in fh:
+                acc = line.split("\t", 1)[0].strip()
+                if acc:
+                    seen.add(acc)
+    except OSError:
+        return None
+    return seen
 
 
 def _st_to_cc_map(data_dir):
@@ -1551,8 +1577,17 @@ def main(argv=None):
             any_accs = set()
             for attr, label, rels in active_gene_modules:
                 f = find_data_file(data_dir, *rels)
-                if not f:
-                    continue
+                if f is None:
+                    log_error(
+                        f"--{attr} requested, but the {label} gene table was "
+                        f"not found in the data directory ({data_dir})."
+                    )
+                    log_info(
+                        "Refusing to continue: silently skipping the filter "
+                        "would overcount. Run 'saurus init' or install a "
+                        "complete data release."
+                    )
+                    sys.exit(1)
                 accs_by_gene, _ = resolve_gene_accessions(
                     f, [g.strip() for g in getattr(args, attr).split(",")], label
                 )
@@ -1568,13 +1603,49 @@ def main(argv=None):
         else:
             for attr, label, rels in active_gene_modules:
                 f = find_data_file(data_dir, *rels)
-                if not f:
-                    continue
+                if f is None:
+                    log_error(
+                        f"--{attr} requested, but the {label} gene table was "
+                        f"not found in the data directory ({data_dir})."
+                    )
+                    log_info(
+                        "Refusing to continue: silently skipping the filter "
+                        "would overcount. Run 'saurus init' or install a "
+                        "complete data release."
+                    )
+                    sys.exit(1)
                 df = filter_by_gene(
                     df, f, [g.strip() for g in getattr(args, attr).split(",")],
                     match_all=not args.any, module_label=label,
                 )
                 debug_step(f"--{attr} {getattr(args, attr)}", df, args.debug)
+
+    # Cohort-level annotation coverage: report how much of the FINAL
+    # selection lies inside each active module's annotated snapshot, so
+    # missing annotation is never mistaken for confirmed gene absence.
+    if active_gene_modules and len(df):
+        selected = set(df["accession"])
+        for attr, label, rels in active_gene_modules:
+            f = find_data_file(data_dir, *rels)
+            if f is None:
+                continue
+            annotated = _annotated_accs(f)
+            if not annotated:
+                continue
+            n_in = len(selected & annotated)
+            n_out = len(selected) - n_in
+            if n_out:
+                log_warn(
+                    f"{n_out:,} of {len(selected):,} genomes in your final "
+                    f"selection are outside the {label} annotation snapshot; "
+                    "for those genomes, absence of a requested gene is "
+                    "UNKNOWN, not confirmed absence."
+                )
+            elif args.debug:
+                log_debug(
+                    f"{label} snapshot covers all {len(selected):,} "
+                    "selected genomes"
+                )
 
     if args.count:
         print(f"{len(df):,}", flush=True)
