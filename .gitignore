@@ -57,3 +57,8 @@ data/
 # Data bundles ship via argus-data releases, not git
 data/
 *.bak
+
+# one-shot session tooling — never ship
+patch_v041.py
+patch_harnesses_v041.sh
+patch_r2zip_v041.sh
